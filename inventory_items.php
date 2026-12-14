@@ -12,7 +12,7 @@ $items = [];
 
 if ($result) {
     while ($row = $result->fetch_assoc()) {
-        $items[] = $row; // Dito pinalitan ang minus ng equals sign
+        $items[] = $row; 
     }
 }
 

@@ -9,7 +9,7 @@ header("Access-Control-Allow-Methods: POST");
 include 'db_connect.php';
 
 if (!$conn) {
-    echo json_encode(["status" => "error", "message" => "May problema sa koneksyon sa database."]);
+    echo json_encode(["status" => "error", "message" => "Database connection issue."]);
     exit();
 }
 
@@ -20,7 +20,7 @@ $item_id = $_POST['itemId'] ?? '';
 $issued_asset_tag = $_POST['issuedAssetTag'] ?? '';
 
 if (empty($ics_number) || empty($received_by)) {
-    echo json_encode(["status" => "error", "message" => "Kulang ang mga kinakailangang impormasyon."]);
+    echo json_encode(["status" => "error", "message" => "Missing required information."]);
     exit();
 }
 
@@ -44,8 +44,8 @@ if ($stmt->execute()) {
         }
     }
 
-    echo json_encode(["status" => "success", "message" => "Matagumpay na na-save ang ICS at na-update ang stock!"]);
+    echo json_encode(["status" => "success", "message" => "ICS saved and stock updated successfully!"]);
 } else {
-    echo json_encode(["status" => "error", "message" => "Nabigo sa pag-execute: " . $stmt->error]);
+    echo json_encode(["status" => "error", "message" => "Execution failed: " . $stmt->error]);
 }
 ?>

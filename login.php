@@ -27,13 +27,13 @@ if (!empty($data->username) && !empty($data->password)) {
     } else {
         echo json_encode([
             "status" => "error",
-            "message" => "Maling username o password!"
+            "message" => "Invalid username or password!"
         ]);
     }
 } else {
     echo json_encode([
         "status" => "error",
-        "message" => "Punan ang lahat ng fields."
+        "message" => "Please fill in all fields."
     ]);
 }
 ?>
