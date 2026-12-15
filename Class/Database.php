@@ -2,14 +2,18 @@
 
 class Database {
     protected $conn;
+    public $lastError = '';
 
     public function __construct() {
+        mysqli_report(MYSQLI_REPORT_OFF);
         $config = [];
 
-        // Check local .env first if present; otherwise fall back to environment variables (e.g., Render)
-        $envPath = __DIR__ . '/../../.env';
+        $envPath = __DIR__ . '/../.env';
+        if (!file_exists($envPath)) {
+            $envPath = __DIR__ . '/../../.env';
+        }
         if (file_exists($envPath)) {
-            $parsed = parse_ini_file($envPath);
+            $parsed = @parse_ini_file($envPath);
             if (is_array($parsed)) {
                 $config = $parsed;
             }
@@ -17,14 +21,14 @@ class Database {
 
         $getVal = function (string $key, string $default) use ($config): string {
             if (isset($config[$key]) && $config[$key] !== '') {
-                return (string)$config[$key];
+                return trim((string)$config[$key]);
             }
             $envVal = getenv($key);
             if ($envVal !== false && $envVal !== '') {
-                return (string)$envVal;
+                return trim((string)$envVal);
             }
             if (isset($_ENV[$key]) && $_ENV[$key] !== '') {
-                return (string)$_ENV[$key];
+                return trim((string)$_ENV[$key]);
             }
             return $default;
         };
@@ -35,22 +39,31 @@ class Database {
         $user = $getVal('DB_USER', 'root');
         $pass = $getVal('DB_PASSWORD', '');
 
-        $this->conn = mysqli_init();
-        if (!$this->conn) {
-            $this->conn = null;
-            return;
-        }
+        try {
+            $this->conn = mysqli_init();
+            if (!$this->conn) {
+                $this->lastError = 'mysqli_init failed';
+                $this->conn = null;
+                return;
+            }
 
-        $caCertPath = __DIR__ . '/ca.pem';
-        $flags = 0;
+            $this->conn->options(MYSQLI_OPT_CONNECT_TIMEOUT, 10);
 
-        if (file_exists($caCertPath)) {
-            $this->conn->ssl_set(null, null, $caCertPath, null, null);
-            $flags = MYSQLI_CLIENT_SSL;
-        }
+            $caCertPath = __DIR__ . '/ca.pem';
+            $flags = 0;
 
-        $connected = @$this->conn->real_connect($host, $user, $pass, $db, $port, null, $flags);
-        if (!$connected) {
+            if (file_exists($caCertPath)) {
+                $this->conn->ssl_set(null, null, $caCertPath, null, null);
+                $flags = MYSQLI_CLIENT_SSL;
+            }
+
+            $connected = @$this->conn->real_connect($host, $user, $pass, $db, $port, null, $flags);
+            if (!$connected) {
+                $this->lastError = $this->conn->connect_error ?: 'Database connection failed';
+                $this->conn = null;
+            }
+        } catch (\Throwable $e) {
+            $this->lastError = $e->getMessage();
             $this->conn = null;
         }
     }

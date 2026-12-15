@@ -12,7 +12,10 @@ $conn = $db->getConnection();
 
 if (!$conn) {
     http_response_code(500);
-    echo json_encode(["status" => "error", "message" => "Database connection error."]);
+    echo json_encode([
+        "status" => "error",
+        "message" => "Database connection error: " . ($db->lastError ?? 'Unknown error')
+    ]);
     exit();
 }
 
