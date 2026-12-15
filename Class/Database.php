@@ -38,6 +38,7 @@ class Database {
         $db   = $getVal('DB_NAME', 'defaultdb');
         $user = $getVal('DB_USER', 'root');
         $pass = $getVal('DB_PASSWORD', '');
+        $sslMode = strtoupper($getVal('DB_SSL_MODE', 'REQUIRED'));
 
         try {
             $this->conn = mysqli_init();
@@ -47,14 +48,19 @@ class Database {
                 return;
             }
 
-            $this->conn->options(MYSQLI_OPT_CONNECT_TIMEOUT, 10);
+            $this->conn->options(MYSQLI_OPT_CONNECT_TIMEOUT, 20);
 
             $caCertPath = __DIR__ . '/ca.pem';
             $flags = 0;
 
-            if (file_exists($caCertPath)) {
-                $this->conn->ssl_set(null, null, $caCertPath, null, null);
+            if ($sslMode !== 'DISABLE' && $sslMode !== 'DISABLED') {
                 $flags = MYSQLI_CLIENT_SSL;
+
+                if (file_exists($caCertPath)) {
+                    $this->conn->ssl_set(null, null, $caCertPath, null, null);
+                } elseif (defined('MYSQLI_OPT_SSL_VERIFY_SERVER_CERT')) {
+                    $this->conn->options(MYSQLI_OPT_SSL_VERIFY_SERVER_CERT, false);
+                }
             }
 
             $connected = @$this->conn->real_connect($host, $user, $pass, $db, $port, null, $flags);

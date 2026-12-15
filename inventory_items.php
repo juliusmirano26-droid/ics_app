@@ -14,7 +14,7 @@ if (!$conn) {
     http_response_code(500);
     echo json_encode([
         "status" => "error",
-        "message" => "Database connection error: " . ($db->lastError ?? 'Unknown error')
+        "message" => "Database connection error: " . ($db->lastError ?: 'Unknown error')
     ]);
     exit();
 }
@@ -26,6 +26,16 @@ if ($result) {
     while ($row = $result->fetch_assoc()) {
         $items[] = $row;
     }
+    $result->free();
+} else {
+    http_response_code(500);
+    echo json_encode([
+        "status" => "error",
+        "message" => "Query error: " . ($conn->error ?: 'Failed to fetch inventory items')
+    ]);
+    $conn->close();
+    exit();
 }
 
+$conn->close();
 echo json_encode($items);
