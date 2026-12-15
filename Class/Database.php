@@ -1,54 +1,57 @@
 <?php
+
 class Database {
     protected $conn;
 
     public function __construct() {
-        mysqli_report(MYSQLI_REPORT_OFF);
+        $config = [];
 
-        $envPath = __DIR__ . "/../.env";
+        // Check local .env first if present; otherwise fall back to environment variables (e.g., Render)
+        $envPath = __DIR__ . '/../../.env';
         if (file_exists($envPath)) {
-            $env = @parse_ini_file($envPath, false, INI_SCANNER_RAW);
-            if ($env === false) {
-                $env = [];
+            $parsed = parse_ini_file($envPath);
+            if (is_array($parsed)) {
+                $config = $parsed;
             }
-        } else {
-            http_response_code(500);
-            die(json_encode(["status" => "error", "message" => ".env file not found at " . $envPath]));
         }
 
-        $host = trim($env['DB_HOST'] ?? 'localhost', " \t\n\r\0\x0B\"'");
-        $port = (int)trim($env['DB_PORT'] ?? '10026', " \t\n\r\0\x0B\"'");
-        $db   = trim($env['DB_NAME'] ?? 'defaultdb', " \t\n\r\0\x0B\"'");
-        $user = trim($env['DB_USER'] ?? 'avnadmin', " \t\n\r\0\x0B\"'");
-        $pass = trim($env['DB_PASSWORD'] ?? '', " \t\n\r\0\x0B\"'");
+        $getVal = function (string $key, string $default) use ($config): string {
+            if (isset($config[$key]) && $config[$key] !== '') {
+                return (string)$config[$key];
+            }
+            $envVal = getenv($key);
+            if ($envVal !== false && $envVal !== '') {
+                return (string)$envVal;
+            }
+            if (isset($_ENV[$key]) && $_ENV[$key] !== '') {
+                return (string)$_ENV[$key];
+            }
+            return $default;
+        };
+
+        $host = $getVal('DB_HOST', 'localhost');
+        $port = (int)$getVal('DB_PORT', '3306');
+        $db   = $getVal('DB_NAME', 'defaultdb');
+        $user = $getVal('DB_USER', 'root');
+        $pass = $getVal('DB_PASSWORD', '');
 
         $this->conn = mysqli_init();
         if (!$this->conn) {
-            http_response_code(500);
-            die(json_encode(["status" => "error", "message" => "Failed to initialize mysqli"]));
+            $this->conn = null;
+            return;
         }
 
         $caCertPath = __DIR__ . '/ca.pem';
-        $connected = false;
+        $flags = 0;
 
-        try {
-            if (file_exists($caCertPath)) {
-                $this->conn->ssl_set(NULL, NULL, $caCertPath, NULL, NULL);
-                $connected = @$this->conn->real_connect($host, $user, $pass, $db, $port, NULL, MYSQLI_CLIENT_SSL);
-            } else {
-                $connected = @$this->conn->real_connect($host, $user, $pass, $db, $port);
-            }
-        } catch (Throwable $e) {
-            http_response_code(500);
-            die(json_encode(["status" => "error", "message" => "Connection exception: " . $e->getMessage()]));
+        if (file_exists($caCertPath)) {
+            $this->conn->ssl_set(null, null, $caCertPath, null, null);
+            $flags = MYSQLI_CLIENT_SSL;
         }
 
-        if (!$connected || $this->conn->connect_errno) {
-            http_response_code(500);
-            die(json_encode([
-                "status" => "error",
-                "message" => "Connection failed: " . $this->conn->connect_error
-            ]));
+        $connected = @$this->conn->real_connect($host, $user, $pass, $db, $port, null, $flags);
+        if (!$connected) {
+            $this->conn = null;
         }
     }
 
@@ -56,4 +59,3 @@ class Database {
         return $this->conn;
     }
 }
-?>
