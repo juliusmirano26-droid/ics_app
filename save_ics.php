@@ -4,7 +4,12 @@ ini_set('display_errors', 0);
 
 header("Access-Control-Allow-Origin: *");
 header("Content-Type: application/json; charset=UTF-8");
-header("Access-Control-Allow-Methods: POST");
+header("Access-Control-Allow-Methods: POST, OPTIONS");
+header("Access-Control-Allow-Headers: Content-Type");
+
+if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
+    exit(0);
+}
 
 include 'db_connect.php';
 
@@ -13,11 +18,11 @@ if (!$conn) {
     exit();
 }
 
-$ics_number = $_POST['icsNumber'] ?? '';
-$received_by = $_POST['receivedBy'] ?? '';
-$department_or_grade = $_POST['departmentOrGrade'] ?? '';
-$item_id = $_POST['itemId'] ?? '';
-$issued_asset_tag = $_POST['issuedAssetTag'] ?? '';
+$ics_number = trim($_POST['icsNumber'] ?? '');
+$received_by = trim($_POST['receivedBy'] ?? '');
+$department_or_grade = trim($_POST['departmentOrGrade'] ?? '');
+$item_id = trim($_POST['itemId'] ?? '');
+$issued_asset_tag = trim($_POST['issuedAssetTag'] ?? '');
 
 if (empty($ics_number) || empty($received_by)) {
     echo json_encode(["status" => "error", "message" => "Missing required information."]);
@@ -48,4 +53,3 @@ if ($stmt->execute()) {
 } else {
     echo json_encode(["status" => "error", "message" => "Execution failed: " . $stmt->error]);
 }
-?>

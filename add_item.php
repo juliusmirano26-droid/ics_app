@@ -75,4 +75,3 @@ if ($insStmt->execute()) {
 } else {
     echo json_encode(["status" => "error", "message" => "Failed to save device: " . $insStmt->error]);
 }
-?>

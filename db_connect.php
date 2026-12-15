@@ -12,4 +12,3 @@ require_once 'Class/Database.php';
 
 $db = new Database();
 $conn = $db->getConnection();
-?>
